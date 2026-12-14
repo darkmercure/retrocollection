@@ -24,7 +24,7 @@ function clean(o){
  state:STATES.includes(o.state)?o.state:"Bon",region:String(o.region||"").slice(0,20),box:!!o.box,manual:!!o.manual,
  date:/^\d{4}-\d{2}-\d{2}$/.test(o.date||"")?o.date:"",price:Number.isFinite(+o.price)&&o.price!==""&&o.price!=null?Math.max(0,+o.price):null,
  notes:String(o.notes||"").slice(0,2000),cover:okCover(o.cover)?String(o.cover):"",year:/^\d{4}$/.test(String(o.year||""))?+o.year:null,
- publisher:String(o.publisher||"").slice(0,80),genre:String(o.genre||"").slice(0,60),value:Number.isFinite(+o.value)&&o.value!==""&&o.value!=null?Math.max(0,+o.value):null,added:+o.added||Date.now(),upd:+o.upd||+o.added||Date.now()};
+ publisher:String(o.publisher||"").slice(0,80),genre:String(o.genre||"").slice(0,60),value:Number.isFinite(+o.value)&&o.value!==""&&o.value!=null?Math.max(0,+o.value):null,serial:String(o.serial||"").slice(0,80),version:String(o.version||"").slice(0,80),added:+o.added||Date.now(),upd:+o.upd||+o.added||Date.now()};
 }
 function okCover(c){c=String(c||"");return /^https:\/\/upload\.wikimedia\.org\/[^"'<>\s]+$/.test(c)||(/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(c)&&c.length<400000)}
 const IDB=new Promise(res=>{try{const q=indexedDB.open("retrocollection",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
@@ -47,7 +47,7 @@ function comp(it){return it.box&&it.manual?"cib":(!it.box&&!it.manual?"loose":"p
 function filtered(){
  const q=$("q").value.trim().toLowerCase(),k=$("fKind").value,p=$("fPlat").value,s=$("fState").value,c=$("fComp").value,so=$("sort").value;
  let a=items.filter(it=>(!k||it.kind===k)&&(!p||it.platform===p)&&(!s||it.state===s)&&(!c||comp(it)===c)&&
-  (!q||(it.title+" "+it.platform+" "+it.notes+" "+it.region+" "+it.publisher+" "+it.genre+" "+(it.year||"")).toLowerCase().includes(q)));
+  (!q||(it.title+" "+it.platform+" "+it.notes+" "+it.region+" "+it.publisher+" "+it.genre+" "+it.serial+" "+it.version+" "+(it.year||"")).toLowerCase().includes(q)));
  const cmp={added:(x,y)=>y.added-x.added,title:(x,y)=>x.title.localeCompare(y.title,"fr"),plat:(x,y)=>x.platform.localeCompare(y.platform,"fr")||x.title.localeCompare(y.title,"fr"),
   date:(x,y)=>(y.date||"").localeCompare(x.date||""),price:(x,y)=>(y.price??-1)-(x.price??-1),value:(x,y)=>(val(y)??-1)-(val(x)??-1)}[so];
  return a.sort(cmp);
@@ -58,7 +58,8 @@ function card(it){
   ${it.cover?`<img class="cov" alt="" loading="lazy" src="${esc(it.cover)}" referrerpolicy="no-referrer">`:""}
   <span class="plat">${esc(it.platform)} · ${KIND[it.kind]}${it.year?" · "+it.year:""}</span>
   <h3>${esc(it.title)}</h3>
-  <span class="meta"><span class="tag">${esc(it.state)}</span>${c==="cib"?'<span class="tag k">Complet</span>':`<span class="tag ${it.box?"y":""}">${it.box?"Boîte ✓":"Sans boîte"}</span><span class="tag ${it.manual?"y":""}">${it.manual?"Notice ✓":"Sans notice"}</span>`}${it.region?`<span class="tag">${esc(it.region)}</span>`:""}</span>
+  <span class="meta"><span class="tag">${esc(it.state)}</span>${c==="cib"?'<span class="tag k">Complet</span>':`<span class="tag ${it.box?"y":""}">${it.box?"Boîte ✓":"Sans boîte"}</span><span class="tag ${it.manual?"y":""}">${it.manual?"Notice ✓":"Sans notice"}</span>`}${it.region?`<span class="tag">${esc(it.region)}</span>`:""}${it.version?`<span class="tag">${esc(it.version)}</span>`:""}</span>
+  ${it.serial?`<span class="meta">N° ${esc(it.serial)}</span>`:""}
   ${it.publisher||it.genre?`<span class="meta">${esc([it.publisher,it.genre].filter(Boolean).join(" · "))}</span>`:""}
   <span class="meta">${it.date?"Acheté le "+fmtDate(it.date):"Date inconnue"}</span>
   <span class="price">${it.value!=null?eur(it.value)+" <small>valeur estimée</small>":it.price!=null?eur(it.price)+" <small>prix d'achat</small>":"Pas de valeur"}</span>
@@ -107,7 +108,7 @@ function openDlg(it){
  $("delBtn").style.visibility=it?"visible":"hidden";
  const d=it||{kind:$("fKind").value||"jeu",platform:$("fPlat").value,title:"",state:"Bon",region:"",box:false,manual:false,date:today(),price:null,notes:"",cover:"",year:null,publisher:"",genre:""};
  $("kind").value=d.kind;$("plat").value=d.platform;$("title").value=d.title;$("state").value=d.state;$("region").value=d.region;
- $("box").checked=d.box;$("manual").checked=d.manual;$("date").value=d.date;$("price").value=d.price??"";$("notes").value=d.notes;$("value").value=d.value??"";links();$("year").value=d.year??"";$("publisher").value=d.publisher||"";$("genre").value=d.genre||"";
+ $("box").checked=d.box;$("manual").checked=d.manual;$("date").value=d.date;$("price").value=d.price??"";$("notes").value=d.notes;$("serial").value=d.serial||"";$("version").value=d.version||"";$("value").value=d.value??"";links();$("year").value=d.year??"";$("publisher").value=d.publisher||"";$("genre").value=d.genre||"";
  clearSug();cover=d.cover||"";showCov();$("covMsg").textContent="";
  $("dlg").showModal();$("title").focus();
 }
@@ -120,7 +121,7 @@ async function guard(p){try{await p}catch(e){toast(e&&e.code==="quota_exceeded"?
 $("frm").addEventListener("submit",e=>{
  e.preventDefault();
  const o=clean({kind:$("kind").value,platform:$("plat").value.trim(),title:$("title").value.trim(),state:$("state").value,region:$("region").value,
-  box:$("box").checked,manual:$("manual").checked,date:$("date").value,price:$("price").value,value:$("value").value,notes:$("notes").value.trim(),cover,year:$("year").value,publisher:$("publisher").value.trim(),genre:$("genre").value.trim(),added:editing?editing.added:Date.now()});
+  box:$("box").checked,manual:$("manual").checked,date:$("date").value,price:$("price").value,serial:$("serial").value.trim(),version:$("version").value.trim(),value:$("value").value,notes:$("notes").value.trim(),cover,year:$("year").value,publisher:$("publisher").value.trim(),genre:$("genre").value.trim(),added:editing?editing.added:Date.now()});
  if(!o.title||!o.platform)return;
  o.id=editing?editing.id:newId();
  $("dlg").close();guard(put(o));toast(editing?"Modifié.":"Ajouté : "+o.title,false);
@@ -140,9 +141,9 @@ function exportable(){return items.map(({id,...r})=>r)}
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);$("ioMsg").textContent=msg}catch(e){$("ioMsg").textContent="Copie refusée par le navigateur."}}
 $("copyJson").onclick=()=>{const b=new Blob([JSON.stringify(exportable(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="collection-retro-"+today()+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$("ioMsg").textContent=`Sauvegarde de ${items.length} objets téléchargée.`};
 $("copyCsv").onclick=()=>{
- const h=["Type","Titre","Plateforme","État","Région","Boîte","Notice","Date d'achat","Prix","Valeur estimée","Année","Éditeur","Genre","Notes"];
+ const h=["Type","Titre","Plateforme","État","Région","Boîte","Notice","Date d'achat","Prix","Valeur estimée","Numéro de série","Version","Année","Éditeur","Genre","Notes"];
  const q=v=>{v=String(v??"");return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const rows=items.map(i=>[KIND[i.kind],i.title,i.platform,i.state,i.region,i.box?"oui":"non",i.manual?"oui":"non",i.date,i.price!=null?String(i.price).replace(".",","):"",i.value!=null?String(i.value).replace(".",","):"",i.year||"",i.publisher,i.genre,i.notes].map(q).join(";"));
+ const rows=items.map(i=>[KIND[i.kind],i.title,i.platform,i.state,i.region,i.box?"oui":"non",i.manual?"oui":"non",i.date,i.price!=null?String(i.price).replace(".",","):"",i.value!=null?String(i.value).replace(".",","):"",i.serial,i.version,i.year||"",i.publisher,i.genre,i.notes].map(q).join(";"));
  copy([h.join(";"),...rows].join("\n"),"Tableau copié : collez-le dans un tableur.");
 };
 $("imp").onchange=async e=>{
