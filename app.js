@@ -58,7 +58,7 @@ function card(it){
   ${it.cover?`<img class="cov" alt="" loading="lazy" src="${esc(it.cover)}" referrerpolicy="no-referrer">`:""}
   <span class="plat">${esc(it.platform)} · ${KIND[it.kind]}${it.year?" · "+it.year:""}</span>
   <h3>${esc(it.title)}</h3>
-  <span class="meta"><span class="tag">${esc(it.state)}</span>${c==="cib"?'<span class="tag k">Complet</span>':`<span class="tag ${it.box?"y":""}">${it.box?"Boîte ✓":"Sans boîte"}</span><span class="tag ${it.manual?"y":""}">${it.manual?"Notice ✓":"Sans notice"}</span>`}${it.region?`<span class="tag">${esc(it.region)}</span>`:""}${it.version?`<span class="tag">${esc(it.version)}</span>`:""}</span>
+  <span class="meta"><span class="tag">${esc(it.state)}</span>${c==="cib"?'<span class="tag k">Complet</span>':`<span class="tag ${it.box?"y":""}">${it.box?"Boîte ✓":"Sans boîte"}</span><span class="tag ${it.manual?"y":""}">${it.manual?"Notice ✓":"Sans notice"}</span>`}${it.region?`<span class="tag">${esc(it.region)}</span>`:""}${it.version?`<span class="tag">Rév. ${esc(it.version)}</span>`:""}</span>
   ${it.serial?`<span class="meta">N° ${esc(it.serial)}</span>`:""}
   ${it.publisher||it.genre?`<span class="meta">${esc([it.publisher,it.genre].filter(Boolean).join(" · "))}</span>`:""}
   <span class="meta">${it.date?"Acheté le "+fmtDate(it.date):"Date inconnue"}</span>
@@ -141,7 +141,7 @@ function exportable(){return items.map(({id,...r})=>r)}
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);$("ioMsg").textContent=msg}catch(e){$("ioMsg").textContent="Copie refusée par le navigateur."}}
 $("copyJson").onclick=()=>{const b=new Blob([JSON.stringify(exportable(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="collection-retro-"+today()+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$("ioMsg").textContent=`Sauvegarde de ${items.length} objets téléchargée.`};
 $("copyCsv").onclick=()=>{
- const h=["Type","Titre","Plateforme","État","Région","Boîte","Notice","Date d'achat","Prix","Valeur estimée","Numéro de série","Version","Année","Éditeur","Genre","Notes"];
+ const h=["Type","Titre","Plateforme","État","Région","Boîte","Notice","Date d'achat","Prix","Valeur estimée","Numéro de série","Révision","Année","Éditeur","Genre","Notes"];
  const q=v=>{v=String(v??"");return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  const rows=items.map(i=>[KIND[i.kind],i.title,i.platform,i.state,i.region,i.box?"oui":"non",i.manual?"oui":"non",i.date,i.price!=null?String(i.price).replace(".",","):"",i.value!=null?String(i.value).replace(".",","):"",i.serial,i.version,i.year||"",i.publisher,i.genre,i.notes].map(q).join(";"));
  copy([h.join(";"),...rows].join("\n"),"Tableau copié : collez-le dans un tableur.");
