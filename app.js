@@ -173,11 +173,15 @@ async function getJSON(url,signal){const r=await fetch(url,{signal});if(!r.ok)th
 const qs=o=>Object.entries(o).map(([k,v])=>k+"="+encodeURIComponent(v)).join("&");
 const firstId=(cl,p)=>{const c=cl&&cl[p];if(!c)return[];return c.map(x=>x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value&&x.mainsnak.datavalue.value.id).filter(Boolean)};
 const firstYear=(cl,p)=>{const c=(cl&&cl[p])||[];const ys=c.map(x=>{const t=x.mainsnak&&x.mainsnak.datavalue&&x.mainsnak.datavalue.value&&x.mainsnak.datavalue.value.time;return t?+t.slice(1,5):null}).filter(Boolean);return ys.length?Math.min(...ys):null};
+const kindOf=d=>/console|handheld|game system/i.test(d||"")&&!/video game$/i.test(d||"")?"console":/accessory|peripheral|controller|light gun|add-on/i.test(d||"")?"accessoire":"jeu";
 async function wikiSearch(q,kind,signal){
- const term=kind==="jeu"?q+" video game":kind==="console"?q+" video game console":q+" video game accessory";
- const w=await getJSON("https://en.wikipedia.org/w/api.php?"+qs({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:term,gsrlimit:8,prop:"pageimages|description|pageprops",piprop:"thumbnail",pithumbsize:500,pilicense:"any",ppprop:"wikibase_item"}),signal);
- let pages=Object.values((w.query&&w.query.pages)||{}).sort((a,b)=>a.index-b.index);
- pages=pages.filter(p=>/video game|console|handheld|game system|controller|peripheral|accessory|light gun|game$/i.test(p.description||"")).slice(0,6);
+ const one=t=>getJSON("https://en.wikipedia.org/w/api.php?"+qs({action:"query",format:"json",origin:"*",generator:"search",gsrsearch:t,gsrlimit:8,prop:"pageimages|description|pageprops",piprop:"thumbnail",pithumbsize:500,pilicense:"any",ppprop:"wikibase_item"}),signal).then(w=>Object.values((w.query&&w.query.pages)||{}).sort((a,b)=>a.index-b.index));
+ const ok=p=>/video game|console|handheld|game system|controller|peripheral|accessory|light gun|add-on|game$/i.test(p.description||"");
+ const [g,c]=await Promise.all([one(q+" video game"),one(q+" video game console")]);
+ const gs=g.filter(ok),cs=c.filter(ok).filter(p=>kindOf(p.description)!=="jeu");
+ const order=kind==="jeu"?[gs,cs]:[cs,gs];const seen=new Set();let pages=[];
+ for(let i=0;i<8;i++)for(const l of order)if(l[i]&&!seen.has(l[i].title)){seen.add(l[i].title);pages.push(l[i])}
+ pages=pages.slice(0,7);
  const qids=pages.map(p=>p.pageprops&&p.pageprops.wikibase_item).filter(Boolean);
  if(!qids.length)return[];
  const e=await getJSON("https://www.wikidata.org/w/api.php?"+qs({action:"wbgetentities",format:"json",origin:"*",ids:qids.join("|"),props:"claims|labels",languages:"fr|en"}),signal);
@@ -197,9 +201,11 @@ async function wikiSearch(q,kind,signal){
   const coverUrl=p.thumbnail&&p.thumbnail.source||"";
   let plats=firstId(cl,"P400").map(x=>platName(labels[x]&&labels[x].en)||platName(labels[x]&&labels[x].fr)).filter(Boolean);
   plats=[...new Set(plats)];
-  const base={title,year,publisher:pub,genre,cover:okCover(coverUrl)?coverUrl:"",kind,desc:p.description||""};
-  if(kind==="jeu"&&plats.length)plats.slice(0,5).forEach(pl=>out.push({...base,platform:pl}));
-  else out.push({...base,platform:kind==="console"?(platName(title)||platName(p.title)||title):""});
+  const k=kindOf(p.description);
+  const base={title,year,publisher:pub,genre:k==="jeu"?genre:"",cover:okCover(coverUrl)?coverUrl:"",kind:k,desc:p.description||""};
+  if(k==="jeu"&&plats.length)plats.slice(0,4).forEach(pl=>out.push({...base,platform:pl}));
+  else if(k==="console"){const pn=platName(title)||platName(p.title)||title;out.push({...base,title:pn,platform:pn})}
+  else out.push({...base,platform:plats[0]||""});
  }
  return out.slice(0,10);
 }
@@ -214,7 +220,7 @@ async function lookup(){
   const pl=$("plat").value.trim();
   sugs=pl?[...a.filter(x=>x.platform===pl),...a.filter(x=>x.platform!==pl)]:a;
   $("sugMsg").textContent=sugs.length?"Choisissez la bonne fiche (infos Wikipédia, à vérifier) :":"Rien trouvé sur Wikipédia. Essayez le titre anglais, ou remplissez la fiche à la main.";
-  $("sug").innerHTML=sugs.map((x,i)=>`<button type="button" class="sg" data-sg="${i}">${x.cover?`<img alt="" src="${esc(x.cover)}" referrerpolicy="no-referrer">`:'<span class="nop"></span>'}<b>${esc(x.title)}</b><span>${esc([x.platform,x.year,x.publisher,x.genre].filter(Boolean).join(" · ")||x.desc)}</span></button>`).join("");
+  $("sug").innerHTML=sugs.map((x,i)=>`<button type="button" class="sg" data-sg="${i}">${x.cover?`<img alt="" src="${esc(x.cover)}" referrerpolicy="no-referrer">`:'<span class="nop"></span>'}<b>${esc(x.title)}</b><span>${esc([KIND[x.kind],x.platform!==x.title?x.platform:"",x.year,x.publisher,x.genre].filter(Boolean).join(" · "))}</span></button>`).join("");
  }catch(e){if(e&&e.name==="AbortError")return;$("sugMsg").textContent="La recherche a échoué (connexion ?). Réessayez avec le bouton Rechercher.";}
 }
 function links(){const q=[$("title").value.trim(),$("plat").value.trim()].filter(Boolean).join(" ");
@@ -226,7 +232,7 @@ $("title").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("sug").children
 $("findBtn").onclick=()=>{clearTimeout(deb);lookup()};
 $("sug").addEventListener("click",e=>{
  const b=e.target.closest("[data-sg]");if(!b)return;const x=sugs[+b.dataset.sg];
- $("title").value=String(x.title).slice(0,200);if(x.platform)$("plat").value=String(x.platform).slice(0,80);
+ $("title").value=String(x.title).slice(0,200);if(KIND[x.kind])$("kind").value=x.kind;if(x.platform)$("plat").value=String(x.platform).slice(0,80);
  if(x.year)$("year").value=x.year;$("publisher").value=String(x.publisher||"").slice(0,80);$("genre").value=String(x.genre||"").slice(0,60);
  if(x.cover){cover=x.cover;showCov()}
  links();$("sug").innerHTML="";$("sugMsg").textContent="Fiche remplie. Complétez l'état, la boîte, la notice et le prix.";$("state").focus();
