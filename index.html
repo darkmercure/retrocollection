@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma collection rétro</title>
+<meta name="description" content="Gestionnaire de collection de jeux vidéo rétro : on y ajoute ses jeux, consoles et accessoires avec plateforme, état, boîte, notice, date et prix d'achat. Une recherche par nom remplit la fiche et la jaquette depuis Wikipédia. On peut rechercher, filtrer, trier et voir des statistiques par plateforme et par année. Look de console 16 bits en plastique gris, bandeau bleu et touches rouges, typographie pixel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#dcd9d0,#1b1a18);--card:light-dark(#f4f2ec,#262522);--ink:light-dark(#191919,#ecebe6);--mute:light-dark(#5b5a55,#a9a7a0);
+--line:light-dark(#bdb9ad,#3c3a35);--blue:light-dark(#283a8f,#1d2a66);--blue2:light-dark(#3a50b8,#4a63d6);--red:#d7263d;--on:#fff;--ok:light-dark(#2d6a3e,#7fd197)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Rubik,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:16px}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--blue);color:#fff}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero p{margin:10px 0 0;color:#d6dcf7;max-width:60ch}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:24px}
+.kpi b{display:block;font:700 clamp(28px,4vw,40px)/1 "Pixelify Sans",sans-serif}
+.kpi span{font-size:14px;color:#d6dcf7}
+.art svg{width:100%;height:auto;display:block;max-height:260px}
+@media(max-width:720px){.hero{grid-template-columns:1fr}.art{display:none}}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
+textarea{min-height:80px;width:100%}
+#q{flex:1 1 220px}
+button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:8px 14px;cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:500}
+button.ghost{background:transparent}
+:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+.count{color:var(--mute);font-size:14px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:0;width:100%}
+.it:hover{border-color:var(--blue2)}
+.it h3{font:500 17px/1.3 Rubik,sans-serif}
+.plat{font-size:13px;font-weight:500;color:var(--blue2)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mute)}
+.tag{border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:13px}
+.tag.y{border-color:var(--ok);color:var(--ok)}
+.tag.k{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.price{margin-top:auto;font-weight:700}
+.empty{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:40px 20px;text-align:center}
+.empty p{color:var(--mute);margin:8px auto 18px;max-width:50ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;background:var(--blue2);border-radius:3px}
+.bar.r i{background:var(--red)}
+.bar em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats h3{margin-bottom:10px}.stats .note{margin:0 0 10px}
+.big{font:700 40px/1 "Pixelify Sans",sans-serif;margin:4px 0 10px}
+.note{color:var(--mute);font-size:14px}
+footer{border-top:1px solid var(--line)}
+dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px)}
+dialog::backdrop{background:#0008}
+dialog form{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+dialog label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+dialog .full{grid-column:1/-1}
+.chk{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:16px!important;min-height:44px}
+.chk input{width:22px;height:22px;min-height:0}
+@media(max-width:520px){dialog form{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:none;gap:10px;align-items:center;z-index:20;max-width:calc(100% - 24px)}
+.toast.on{display:flex}
+.toast button{background:transparent;color:var(--bg);border-color:var(--bg)}
+.status{font-size:14px;color:var(--mute)}
+.status.warn{color:var(--red)}
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#sug{display:grid;gap:6px}#sug:empty{display:none}
+.sg{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 12px;align-items:center;text-align:left;width:100%;background:var(--bg);padding:8px 12px}
+.sg img,.sg .nop{grid-row:span 2;width:48px;height:64px;object-fit:cover;border-radius:4px;background:var(--line)}
+.sg b{font-weight:500}
+.cov{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;background:var(--bg);display:block;margin-bottom:4px}
+.covrow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start}
+.covrow .cov{margin:0}
+.ph{display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center;padding:8px;border:1px dashed var(--line)}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 14px;cursor:pointer;color:var(--ink);font-size:16px}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}.sg span{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <h1>Ma collection rétro</h1>
+   <p>Jeux, consoles et accessoires des générations passées, avec leur état, leur boîte et leur notice.</p>
+   <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="art" aria-hidden="true">
+   <svg viewBox="0 0 400 240">
+    <ellipse cx="200" cy="222" rx="170" ry="12" fill="#0003"/>
+    <path d="M40 120 Q40 70 90 70 H310 Q360 70 360 120 V170 Q360 208 320 208 H80 Q40 208 40 170Z" fill="#cfccc3"/>
+    <path d="M40 120 Q40 70 90 70 H310 Q360 70 360 120 V130 H40Z" fill="#e2dfd7"/>
+    <rect x="120" y="40" width="160" height="62" rx="6" fill="#5a5a5a"/>
+    <rect x="120" y="40" width="160" height="10" rx="4" fill="#777"/>
+    <rect x="136" y="54" width="128" height="40" rx="3" fill="#d7263d"/>
+    <text x="200" y="80" text-anchor="middle" font-family="Pixelify Sans,monospace" font-size="16" fill="#fff">RETRO</text>
+    <rect x="90" y="140" width="70" height="40" rx="8" fill="#3a3a3a"/>
+    <rect x="70" y="152" width="110" height="16" rx="5" fill="#3a3a3a"/>
+    <rect x="117" y="128" width="16" height="64" rx="5" fill="#3a3a3a"/>
+    <circle cx="275" cy="170" r="15" fill="#d7263d"/><circle cx="310" cy="150" r="15" fill="#d7263d"/>
+    <circle cx="271" cy="166" r="5" fill="#fff6"/><circle cx="306" cy="146" r="5" fill="#fff6"/>
+    <rect x="200" y="186" width="30" height="7" rx="3" fill="#8a877e"/><rect x="200" y="160" width="30" height="7" rx="3" fill="#8a877e"/>
+    <circle cx="330" cy="100" r="5" fill="#d7263d"/>
+   </svg>
+  </div>
+ </div>
+</header>
+
+<div class="tools band" style="padding-block:12px">
+ <div class="wrap row">
+  <input id="q" type="search" placeholder="Rechercher un titre, une plateforme, une note…" aria-label="Rechercher">
+  <select id="fKind" aria-label="Type"><option value="">Tous les types</option><option value="jeu">Jeux</option><option value="console">Consoles</option><option value="accessoire">Accessoires</option></select>
+  <select id="fPlat" aria-label="Plateforme"><option value="">Toutes les plateformes</option></select>
+  <select id="fState" aria-label="État"><option value="">Tous les états</option></select>
+  <select id="fComp" aria-label="Complétude"><option value="">Boîte et notice : tout</option><option value="cib">Complet (boîte + notice)</option><option value="loose">Loose (ni boîte ni notice)</option><option value="part">Incomplet</option></select>
+  <select id="sort" aria-label="Trier"><option value="added">Ajout récent</option><option value="title">Titre A→Z</option><option value="plat">Plateforme</option><option value="date">Date d'achat</option><option value="price">Prix décroissant</option></select>
+  <button class="pri" id="addBtn" type="button">+ Ajouter</button>
+ </div>
+</div>
+
+<main>
+ <section class="band" style="padding-top:8px">
+  <div class="wrap">
+   <div class="count" id="count"></div>
+   <div id="list"></div>
+  </div>
+ </section>
+ <section class="band" id="statsSec" style="background:var(--card)">
+  <div class="wrap">
+   <h2>Statistiques</h2>
+   <div class="stats" id="stats"></div>
+  </div>
+ </section>
+</main>
+
+<footer class="band">
+ <div class="wrap">
+  <h2>Sauvegarde</h2>
+  <p class="status" id="status">Votre collection est enregistrée dans ce navigateur. Téléchargez régulièrement une copie de sauvegarde, et utilisez-la pour transférer la collection sur un autre appareil.</p>
+  <div class="row">
+   <button type="button" id="copyJson">Télécharger une sauvegarde (JSON)</button>
+   <button type="button" id="copyCsv">Copier en CSV (tableur)</button>
+   <label class="row" style="gap:8px"><span class="note">Importer un fichier JSON :</span><input type="file" id="imp" accept=".json,application/json"></label>
+  </div>
+  <p class="note" id="ioMsg"></p>
+ </div>
+</footer>
+
+<dialog id="dlg">
+ <form id="frm" method="dialog">
+  <h2 class="full" id="dlgTitle" style="margin:0">Ajouter</h2>
+  <label>Type<select id="kind"><option value="jeu">Jeu</option><option value="console">Console</option><option value="accessoire">Accessoire</option></select></label>
+  <label>Plateforme<input id="plat" list="platList" required autocomplete="off" placeholder="ex. Super Nintendo"></label>
+  <div class="full covrow" id="covBox">
+   <div id="covPrev"></div>
+   <div style="display:grid;gap:8px">
+    <span class="note" style="margin:0">Jaquette : elle est récupérée sur Wikipédia quand vous choisissez un jeu dans la recherche. Vous pouvez aussi mettre votre propre photo.</span>
+    <div class="row"><label class="filebtn"><input type="file" id="covFile" accept="image/jpeg,image/png,image/webp">Ajouter une photo</label><button type="button" class="ghost" id="covDel">Retirer</button></div>
+    <span class="note" id="covMsg" style="margin:0"></span>
+   </div>
+  </div>
+  <label class="full">Titre<span class="find"><input id="title" required autocomplete="off" placeholder="Tapez un nom, ex. Chrono Trigger"><button type="button" id="findBtn">Rechercher</button></span></label>
+  <div class="full" id="sugBox"><p class="note" id="sugMsg" style="margin:0 0 6px"></p><div id="sug"></div></div>
+  <label>Année de sortie<input id="year" type="number" min="1970" max="2030" inputmode="numeric"></label>
+  <label>Éditeur / fabricant<input id="publisher" autocomplete="off"></label>
+  <label class="full">Genre<input id="genre" autocomplete="off" placeholder="ex. RPG, plateforme"></label>
+  <label>État<select id="state"></select></label>
+  <label>Région<select id="region"><option value="">Non précisée</option><option>PAL</option><option>NTSC-U</option><option>NTSC-J</option><option>Autre</option></select></label>
+  <label class="chk"><input type="checkbox" id="box"> Boîte</label>
+  <label class="chk"><input type="checkbox" id="manual"> Notice</label>
+  <label>Date d'achat<input type="date" id="date"></label>
+  <label>Prix d'achat (€)<input type="number" id="price" min="0" step="0.01" inputmode="decimal"></label>
+  <label class="full">Notes<textarea id="notes" placeholder="Édition, provenance, défauts…"></textarea></label>
+  <div class="full row" style="justify-content:space-between">
+   <button type="button" class="ghost" id="delBtn" style="color:var(--red)">Supprimer</button>
+   <div class="row"><button type="button" id="cancel">Annuler</button><button class="pri" id="save" type="submit">Enregistrer</button></div>
+  </div>
+ </form>
+</dialog>
+<datalist id="platList"></datalist>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="undo">Annuler</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
