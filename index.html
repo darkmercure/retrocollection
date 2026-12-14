@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ma collection rétro</title>
-<meta name="description" content="Gestionnaire de collection de jeux vidéo rétro : on y ajoute ses jeux, consoles et accessoires avec plateforme, état, boîte, notice, date et prix d'achat. Une recherche par nom remplit la fiche et la jaquette depuis Wikipédia. On peut rechercher, filtrer, trier et voir des statistiques par plateforme et par année. Look de console 16 bits en plastique gris, bandeau bleu et touches rouges, typographie pixel.">
+<meta name="description" content="Gestionnaire de collection de jeux vidéo rétro : on y ajoute ses jeux, consoles et accessoires avec plateforme, état, boîte, notice, date et prix d'achat. Une recherche par nom remplit la fiche et la jaquette depuis Wikipédia. On peut rechercher, filtrer, trier et voir des statistiques par plateforme et par année. Fond gris clair, bandeau bleu et touches rouges.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#dcd9d0,#1b1a18);--card:light-dark(#f4f2ec,#262522);--ink:light-dark(#191919,#ecebe6);--mute:light-dark(#5b5a55,#a9a7a0);
@@ -15,18 +15,16 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Pixelify Sans",Rubik,sans-serif;line-height:1.05;margin:0}
+h1,h2,h3{font-weight:700;font-family:Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
 h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px);margin-bottom:16px}
 .band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 header{background:var(--blue);color:#fff}
-.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.hero{display:block}
 .hero p{margin:10px 0 0;color:#d6dcf7;max-width:60ch}
 .kpis{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:24px}
-.kpi b{display:block;font:700 clamp(28px,4vw,40px)/1 "Pixelify Sans",sans-serif}
+.kpi b{display:block;font:700 clamp(28px,4vw,40px)/1 Rubik,system-ui,sans-serif}
 .kpi span{font-size:14px;color:#d6dcf7}
-.art svg{width:100%;height:auto;display:block;max-height:260px}
-@media(max-width:720px){.hero{grid-template-columns:1fr}.art{display:none}}
 .tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
@@ -59,7 +57,7 @@ dialog a{color:var(--blue2)}
 .bar em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}
 .bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stats h3{margin-bottom:10px}.stats .note{margin:0 0 10px}
-.big{font:700 40px/1 "Pixelify Sans",sans-serif;margin:4px 0 10px}
+.big{font:700 40px/1 Rubik,system-ui,sans-serif;margin:4px 0 10px}
 .note{color:var(--mute);font-size:14px}
 footer{border-top:1px solid var(--line)}
 dialog{border:0;border-radius:14px;padding:0;background:var(--card);color:var(--ink);width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px)}
@@ -95,24 +93,6 @@ dialog .full{grid-column:1/-1}
    <h1>Ma collection rétro</h1>
    <p>Jeux, consoles et accessoires des générations passées, avec leur état, leur boîte et leur notice.</p>
    <div class="kpis" id="kpis"></div>
-  </div>
-  <div class="art" aria-hidden="true">
-   <svg viewBox="0 0 400 240">
-    <ellipse cx="200" cy="222" rx="170" ry="12" fill="#0003"/>
-    <path d="M40 120 Q40 70 90 70 H310 Q360 70 360 120 V170 Q360 208 320 208 H80 Q40 208 40 170Z" fill="#cfccc3"/>
-    <path d="M40 120 Q40 70 90 70 H310 Q360 70 360 120 V130 H40Z" fill="#e2dfd7"/>
-    <rect x="120" y="40" width="160" height="62" rx="6" fill="#5a5a5a"/>
-    <rect x="120" y="40" width="160" height="10" rx="4" fill="#777"/>
-    <rect x="136" y="54" width="128" height="40" rx="3" fill="#d7263d"/>
-    <text x="200" y="80" text-anchor="middle" font-family="Pixelify Sans,monospace" font-size="16" fill="#fff">RETRO</text>
-    <rect x="90" y="140" width="70" height="40" rx="8" fill="#3a3a3a"/>
-    <rect x="70" y="152" width="110" height="16" rx="5" fill="#3a3a3a"/>
-    <rect x="117" y="128" width="16" height="64" rx="5" fill="#3a3a3a"/>
-    <circle cx="275" cy="170" r="15" fill="#d7263d"/><circle cx="310" cy="150" r="15" fill="#d7263d"/>
-    <circle cx="271" cy="166" r="5" fill="#fff6"/><circle cx="306" cy="146" r="5" fill="#fff6"/>
-    <rect x="200" y="186" width="30" height="7" rx="3" fill="#8a877e"/><rect x="200" y="160" width="30" height="7" rx="3" fill="#8a877e"/>
-    <circle cx="330" cy="100" r="5" fill="#d7263d"/>
-   </svg>
   </div>
  </div>
 </header>
