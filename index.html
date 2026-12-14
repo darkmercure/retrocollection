@@ -47,7 +47,8 @@ button.ghost{background:transparent}
 .tag{border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:13px}
 .tag.y{border-color:var(--ok);color:var(--ok)}
 .tag.k{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.price{margin-top:auto;font-weight:700}
+.price{margin-top:auto;font-weight:700}.price small{font-weight:400;color:var(--mute);font-size:13px}
+dialog a{color:var(--blue2)}
 .empty{background:var(--card);border:2px dashed var(--line);border-radius:12px;padding:40px 20px;text-align:center}
 .empty p{color:var(--mute);margin:8px auto 18px;max-width:50ch}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px}
@@ -123,7 +124,7 @@ dialog .full{grid-column:1/-1}
   <select id="fPlat" aria-label="Plateforme"><option value="">Toutes les plateformes</option></select>
   <select id="fState" aria-label="État"><option value="">Tous les états</option></select>
   <select id="fComp" aria-label="Complétude"><option value="">Boîte et notice : tout</option><option value="cib">Complet (boîte + notice)</option><option value="loose">Loose (ni boîte ni notice)</option><option value="part">Incomplet</option></select>
-  <select id="sort" aria-label="Trier"><option value="added">Ajout récent</option><option value="title">Titre A→Z</option><option value="plat">Plateforme</option><option value="date">Date d'achat</option><option value="price">Prix décroissant</option></select>
+  <select id="sort" aria-label="Trier"><option value="added">Ajout récent</option><option value="title">Titre A→Z</option><option value="plat">Plateforme</option><option value="date">Date d'achat</option><option value="value">Valeur estimée décroissante</option><option value="price">Prix d'achat décroissant</option></select>
   <button class="pri" id="addBtn" type="button">+ Ajouter</button>
  </div>
 </div>
@@ -180,6 +181,8 @@ dialog .full{grid-column:1/-1}
   <label class="chk"><input type="checkbox" id="manual"> Notice</label>
   <label>Date d'achat<input type="date" id="date"></label>
   <label>Prix d'achat (€)<input type="number" id="price" min="0" step="0.01" inputmode="decimal"></label>
+  <label>Valeur estimée actuelle (€)<input type="number" id="value" min="0" step="0.01" inputmode="decimal" placeholder="Cote du marché"></label>
+  <p class="note full" style="margin:0">Pour trouver la cote : <a id="lnkPc" href="https://www.pricecharting.com/" target="_blank" rel="noopener">PriceCharting</a> · <a id="lnkEb" href="https://www.ebay.fr/" target="_blank" rel="noopener">ventes terminées eBay</a></p>
   <label class="full">Notes<textarea id="notes" placeholder="Édition, provenance, défauts…"></textarea></label>
   <div class="full row" style="justify-content:space-between">
    <button type="button" class="ghost" id="delBtn" style="color:var(--red)">Supprimer</button>

@@ -24,7 +24,7 @@ function clean(o){
  state:STATES.includes(o.state)?o.state:"Bon",region:String(o.region||"").slice(0,20),box:!!o.box,manual:!!o.manual,
  date:/^\d{4}-\d{2}-\d{2}$/.test(o.date||"")?o.date:"",price:Number.isFinite(+o.price)&&o.price!==""&&o.price!=null?Math.max(0,+o.price):null,
  notes:String(o.notes||"").slice(0,2000),cover:okCover(o.cover)?String(o.cover):"",year:/^\d{4}$/.test(String(o.year||""))?+o.year:null,
- publisher:String(o.publisher||"").slice(0,80),genre:String(o.genre||"").slice(0,60),added:+o.added||Date.now()};
+ publisher:String(o.publisher||"").slice(0,80),genre:String(o.genre||"").slice(0,60),value:Number.isFinite(+o.value)&&o.value!==""&&o.value!=null?Math.max(0,+o.value):null,added:+o.added||Date.now()};
 }
 function okCover(c){c=String(c||"");return /^https:\/\/upload\.wikimedia\.org\/[^"'<>\s]+$/.test(c)||(/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(c)&&c.length<400000)}
 const IDB=new Promise(res=>{try{const q=indexedDB.open("retrocollection",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
@@ -39,13 +39,14 @@ async function put(it,quiet){const i=items.findIndex(x=>x.id===it.id);if(i>=0)it
 async function del(id){items=items.filter(x=>x.id!==id);render();await saveAll()}
 const newId=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
+const val=it=>it.value!=null?it.value:it.price;
 function comp(it){return it.box&&it.manual?"cib":(!it.box&&!it.manual?"loose":"part")}
 function filtered(){
  const q=$("q").value.trim().toLowerCase(),k=$("fKind").value,p=$("fPlat").value,s=$("fState").value,c=$("fComp").value,so=$("sort").value;
  let a=items.filter(it=>(!k||it.kind===k)&&(!p||it.platform===p)&&(!s||it.state===s)&&(!c||comp(it)===c)&&
   (!q||(it.title+" "+it.platform+" "+it.notes+" "+it.region+" "+it.publisher+" "+it.genre+" "+(it.year||"")).toLowerCase().includes(q)));
  const cmp={added:(x,y)=>y.added-x.added,title:(x,y)=>x.title.localeCompare(y.title,"fr"),plat:(x,y)=>x.platform.localeCompare(y.platform,"fr")||x.title.localeCompare(y.title,"fr"),
-  date:(x,y)=>(y.date||"").localeCompare(x.date||""),price:(x,y)=>(y.price??-1)-(x.price??-1)}[so];
+  date:(x,y)=>(y.date||"").localeCompare(x.date||""),price:(x,y)=>(y.price??-1)-(x.price??-1),value:(x,y)=>(val(y)??-1)-(val(x)??-1)}[so];
  return a.sort(cmp);
 }
 function card(it){
@@ -57,7 +58,7 @@ function card(it){
   <span class="meta"><span class="tag">${esc(it.state)}</span>${c==="cib"?'<span class="tag k">Complet</span>':`<span class="tag ${it.box?"y":""}">${it.box?"Boîte ✓":"Sans boîte"}</span><span class="tag ${it.manual?"y":""}">${it.manual?"Notice ✓":"Sans notice"}</span>`}${it.region?`<span class="tag">${esc(it.region)}</span>`:""}</span>
   ${it.publisher||it.genre?`<span class="meta">${esc([it.publisher,it.genre].filter(Boolean).join(" · "))}</span>`:""}
   <span class="meta">${it.date?"Acheté le "+fmtDate(it.date):"Date inconnue"}</span>
-  <span class="price">${it.price!=null?eur(it.price):"Prix non renseigné"}</span>
+  <span class="price">${it.value!=null?eur(it.value)+" <small>valeur estimée</small>":it.price!=null?eur(it.price)+" <small>prix d'achat</small>":"Pas de valeur"}</span>
  </button>`;
 }
 function bars(rows,cls,fmt){
@@ -67,9 +68,9 @@ function bars(rows,cls,fmt){
 function group(arr,key,val){const m=new Map();for(const it of arr){const k=key(it);m.set(k,(m.get(k)||0)+(val?val(it):1))}return[...m]}
 function render(){
  const games=items.filter(i=>i.kind==="jeu"),cons=items.filter(i=>i.kind==="console"),acc=items.filter(i=>i.kind==="accessoire");
- const total=items.reduce((s,i)=>s+(i.price||0),0);
+ const estim=items.reduce((s,i)=>s+(val(i)||0),0),spent=items.reduce((s,i)=>s+(i.price||0),0),noVal=items.filter(i=>i.value==null).length;
  const cib=games.length?Math.round(games.filter(g=>g.box&&g.manual).length/games.length*100):0;
- $("kpis").innerHTML=[[games.length,"jeux"],[cons.length,"consoles"],[acc.length,"accessoires"],[eur(total),"dépensés"]].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("kpis").innerHTML=[[games.length,"jeux"],[cons.length,"consoles"],[acc.length,"accessoires"],[eur(estim),"valeur estimée"]].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
  const plats=[...new Set(items.map(i=>i.platform))].sort((a,b)=>a.localeCompare(b,"fr"));
  const cur=$("fPlat").value;
  $("fPlat").innerHTML='<option value="">Toutes les plateformes</option>'+plats.map(p=>`<option ${p===cur?"selected":""}>${esc(p)}</option>`).join("");
@@ -82,16 +83,17 @@ function render(){
  $("statsSec").hidden=false;
  $("list").innerHTML=f.length?`<div class="grid">${f.map(card).join("")}</div>`:`<div class="empty"><p>Aucun résultat pour ces filtres.</p><button type="button" data-reset>Effacer les filtres</button></div>`;
  const byPlat=group(items,i=>i.platform).sort((a,b)=>b[1]-a[1]).slice(0,12);
- const valPlat=group(items.filter(i=>i.price),i=>i.platform,i=>i.price).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ const valPlat=group(items.filter(i=>val(i)),i=>i.platform,val).sort((a,b)=>b[1]-a[1]).slice(0,8);
  const byState=STATES.map(s=>[s,items.filter(i=>i.state===s).length]).filter(r=>r[1]);
  const byYear=group(items.filter(i=>i.date&&i.price),i=>i.date.slice(0,4),i=>i.price).sort((a,b)=>a[0].localeCompare(b[0]));
- const priced=items.filter(i=>i.price!=null);
- const top=[...priced].sort((a,b)=>b.price-a.price)[0];
+ const priced=items.filter(i=>val(i)!=null);
+ const top=[...priced].sort((a,b)=>val(b)-val(a))[0];
  $("stats").innerHTML=`
   <div><h3>Objets par plateforme</h3><p class="note">Les ${byPlat.length} plateformes les plus fournies</p>${bars(byPlat)}</div>
-  <div><h3>Dépenses par plateforme</h3><p class="note">Prix d'achat renseignés</p>${valPlat.length?bars(valPlat,"r",eur):'<p class="note">Aucun prix renseigné.</p>'}</div>
+  <div><h3>Valeur estimée par plateforme</h3><p class="note">${noVal?`${noVal} objet${noVal>1?"s":""} sans cote : leur prix d'achat est utilisé.`:"Toutes les cotes sont renseignées."}</p>${valPlat.length?bars(valPlat,"r",eur):'<p class="note">Aucune valeur renseignée.</p>'}
+   ${spent?`<p class="note">Total payé : <b>${eur(spent)}</b>. ${estim>=spent?"Plus-value":"Moins-value"} estimée : <b>${eur(Math.abs(estim-spent))}</b>.</p>`:""}</div>
   <div><h3>Jeux complets</h3><p class="big">${cib} %</p><p class="note">des jeux ont boîte et notice (${games.filter(g=>g.box&&g.manual).length} sur ${games.length}).</p>
-   ${priced.length?`<p class="note">Prix moyen : <b>${eur(priced.reduce((s,i)=>s+i.price,0)/priced.length)}</b>. Achat le plus cher : <b>${esc(top.title)}</b> (${eur(top.price)}).</p>`:""}</div>
+   ${priced.length?`<p class="note">Valeur moyenne : <b>${eur(priced.reduce((s,i)=>s+val(i),0)/priced.length)}</b>. Objet le plus précieux : <b>${esc(top.title)}</b> (${eur(val(top))}).</p>`:""}</div>
   <div><h3>État</h3>${bars(byState)}</div>
   ${byYear.length?`<div><h3>Dépenses par année</h3>${bars(byYear,"r",eur)}</div>`:""}`;
 }
@@ -102,7 +104,7 @@ function openDlg(it){
  $("delBtn").style.visibility=it?"visible":"hidden";
  const d=it||{kind:$("fKind").value||"jeu",platform:$("fPlat").value,title:"",state:"Bon",region:"",box:false,manual:false,date:today(),price:null,notes:"",cover:"",year:null,publisher:"",genre:""};
  $("kind").value=d.kind;$("plat").value=d.platform;$("title").value=d.title;$("state").value=d.state;$("region").value=d.region;
- $("box").checked=d.box;$("manual").checked=d.manual;$("date").value=d.date;$("price").value=d.price??"";$("notes").value=d.notes;$("year").value=d.year??"";$("publisher").value=d.publisher||"";$("genre").value=d.genre||"";
+ $("box").checked=d.box;$("manual").checked=d.manual;$("date").value=d.date;$("price").value=d.price??"";$("notes").value=d.notes;$("value").value=d.value??"";links();$("year").value=d.year??"";$("publisher").value=d.publisher||"";$("genre").value=d.genre||"";
  clearSug();cover=d.cover||"";showCov();$("covMsg").textContent="";
  $("dlg").showModal();$("title").focus();
 }
@@ -115,7 +117,7 @@ async function guard(p){try{await p}catch(e){toast(e&&e.code==="quota_exceeded"?
 $("frm").addEventListener("submit",e=>{
  e.preventDefault();
  const o=clean({kind:$("kind").value,platform:$("plat").value.trim(),title:$("title").value.trim(),state:$("state").value,region:$("region").value,
-  box:$("box").checked,manual:$("manual").checked,date:$("date").value,price:$("price").value,notes:$("notes").value.trim(),cover,year:$("year").value,publisher:$("publisher").value.trim(),genre:$("genre").value.trim(),added:editing?editing.added:Date.now()});
+  box:$("box").checked,manual:$("manual").checked,date:$("date").value,price:$("price").value,value:$("value").value,notes:$("notes").value.trim(),cover,year:$("year").value,publisher:$("publisher").value.trim(),genre:$("genre").value.trim(),added:editing?editing.added:Date.now()});
  if(!o.title||!o.platform)return;
  o.id=editing?editing.id:newId();
  $("dlg").close();guard(put(o));toast(editing?"Modifié.":"Ajouté : "+o.title,false);
@@ -135,9 +137,9 @@ function exportable(){return items.map(({id,...r})=>r)}
 async function copy(text,msg){try{await navigator.clipboard.writeText(text);$("ioMsg").textContent=msg}catch(e){$("ioMsg").textContent="Copie refusée par le navigateur."}}
 $("copyJson").onclick=()=>{const b=new Blob([JSON.stringify(exportable(),null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="collection-retro-"+today()+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$("ioMsg").textContent=`Sauvegarde de ${items.length} objets téléchargée.`};
 $("copyCsv").onclick=()=>{
- const h=["Type","Titre","Plateforme","État","Région","Boîte","Notice","Date d'achat","Prix","Année","Éditeur","Genre","Notes"];
+ const h=["Type","Titre","Plateforme","État","Région","Boîte","Notice","Date d'achat","Prix","Valeur estimée","Année","Éditeur","Genre","Notes"];
  const q=v=>{v=String(v??"");return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- const rows=items.map(i=>[KIND[i.kind],i.title,i.platform,i.state,i.region,i.box?"oui":"non",i.manual?"oui":"non",i.date,i.price!=null?String(i.price).replace(".",","):"",i.year||"",i.publisher,i.genre,i.notes].map(q).join(";"));
+ const rows=items.map(i=>[KIND[i.kind],i.title,i.platform,i.state,i.region,i.box?"oui":"non",i.manual?"oui":"non",i.date,i.price!=null?String(i.price).replace(".",","):"",i.value!=null?String(i.value).replace(".",","):"",i.year||"",i.publisher,i.genre,i.notes].map(q).join(";"));
  copy([h.join(";"),...rows].join("\n"),"Tableau copié : collez-le dans un tableur.");
 };
 $("imp").onchange=async e=>{
@@ -211,6 +213,10 @@ async function lookup(){
   $("sug").innerHTML=sugs.map((x,i)=>`<button type="button" class="sg" data-sg="${i}">${x.cover?`<img alt="" src="${esc(x.cover)}" referrerpolicy="no-referrer">`:'<span class="nop"></span>'}<b>${esc(x.title)}</b><span>${esc([x.platform,x.year,x.publisher,x.genre].filter(Boolean).join(" · ")||x.desc)}</span></button>`).join("");
  }catch(e){if(e&&e.name==="AbortError")return;$("sugMsg").textContent="La recherche a échoué (connexion ?). Réessayez avec le bouton Rechercher.";}
 }
+function links(){const q=[$("title").value.trim(),$("plat").value.trim()].filter(Boolean).join(" ");
+ $("lnkPc").href="https://www.pricecharting.com/search-products?type=prices&q="+encodeURIComponent(q);
+ $("lnkEb").href="https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw="+encodeURIComponent(q);}
+["title","plat"].forEach(i=>$(i).addEventListener("input",links));
 $("title").addEventListener("input",()=>{clearTimeout(deb);if(!editing)deb=setTimeout(lookup,700)});
 $("title").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("sug").children.length){e.preventDefault();clearTimeout(deb);lookup()}});
 $("findBtn").onclick=()=>{clearTimeout(deb);lookup()};
@@ -219,7 +225,7 @@ $("sug").addEventListener("click",e=>{
  $("title").value=String(x.title).slice(0,200);if(x.platform)$("plat").value=String(x.platform).slice(0,80);
  if(x.year)$("year").value=x.year;$("publisher").value=String(x.publisher||"").slice(0,80);$("genre").value=String(x.genre||"").slice(0,60);
  if(x.cover){cover=x.cover;showCov()}
- $("sug").innerHTML="";$("sugMsg").textContent="Fiche remplie. Complétez l'état, la boîte, la notice et le prix.";$("state").focus();
+ links();$("sug").innerHTML="";$("sugMsg").textContent="Fiche remplie. Complétez l'état, la boîte, la notice et le prix.";$("state").focus();
 });
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,500/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.8))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 $("covFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{cover=await shrink(f);showCov();$("covMsg").textContent="Photo ajoutée."}catch(err){$("covMsg").textContent="Image illisible."}};
