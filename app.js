@@ -24,7 +24,7 @@ function clean(o){
  state:STATES.includes(o.state)?o.state:"Bon",region:String(o.region||"").slice(0,20),box:!!o.box,manual:!!o.manual,
  date:/^\d{4}-\d{2}-\d{2}$/.test(o.date||"")?o.date:"",price:Number.isFinite(+o.price)&&o.price!==""&&o.price!=null?Math.max(0,+o.price):null,
  notes:String(o.notes||"").slice(0,2000),cover:okCover(o.cover)?String(o.cover):"",year:/^\d{4}$/.test(String(o.year||""))?+o.year:null,
- publisher:String(o.publisher||"").slice(0,80),genre:String(o.genre||"").slice(0,60),value:Number.isFinite(+o.value)&&o.value!==""&&o.value!=null?Math.max(0,+o.value):null,added:+o.added||Date.now()};
+ publisher:String(o.publisher||"").slice(0,80),genre:String(o.genre||"").slice(0,60),value:Number.isFinite(+o.value)&&o.value!==""&&o.value!=null?Math.max(0,+o.value):null,added:+o.added||Date.now(),upd:+o.upd||+o.added||Date.now()};
 }
 function okCover(c){c=String(c||"");return /^https:\/\/upload\.wikimedia\.org\/[^"'<>\s]+$/.test(c)||(/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(c)&&c.length<400000)}
 const IDB=new Promise(res=>{try{const q=indexedDB.open("retrocollection",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
@@ -35,8 +35,11 @@ function loadLocal(){try{const a=JSON.parse(localStorage.getItem(LS)||"[]");retu
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}}
 function setStatus(t,warn){$("status").textContent=t;$("status").className="status"+(warn?" warn":"")}
 
-async function put(it,quiet){const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=it;else items.push(it);if(!quiet){render();await saveAll()}}
-async function del(id){items=items.filter(x=>x.id!==id);render();await saveAll()}
+let tombs={};
+async function kvGet(k){const d=await IDB;if(!d)return null;return new Promise(res=>{const t=d.transaction("kv").objectStore("kv").get(k);t.onsuccess=()=>res(t.result??null);t.onerror=()=>res(null)})}
+async function kvSet(k,v){const d=await IDB;if(!d)return;return new Promise(res=>{const t=d.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=res;t.onerror=res})}
+async function put(it,quiet){it.upd=Date.now();const i=items.findIndex(x=>x.id===it.id);if(i>=0)items[i]=it;else items.push(it);if(!quiet){render();await saveAll();schedSync()}}
+async function del(id){items=items.filter(x=>x.id!==id);tombs[id]=Date.now();render();await saveAll();await kvSet("tombs",tombs);schedSync()}
 const newId=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 const val=it=>it.value!=null?it.value:it.price;
@@ -145,7 +148,7 @@ $("copyCsv").onclick=()=>{
 $("imp").onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  try{const a=JSON.parse(await f.text());if(!Array.isArray(a))throw 0;
-  let n=0;for(const r of a){const o=clean(r);if(!o.title||!o.platform)continue;o.id=newId();await put(o,true);n++}render();await saveAll();
+  let n=0;for(const r of a){const o=clean(r);if(!o.title||!o.platform)continue;o.id=newId();await put(o,true);n++}render();await saveAll();schedSync();
   $("ioMsg").textContent=`${n} objets importés.`;
  }catch(err){$("ioMsg").textContent="Fichier non reconnu : il faut un export JSON de cette page."}
  e.target.value="";
@@ -232,11 +235,79 @@ $("covFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!
 $("covDel").onclick=()=>{cover="";showCov();$("covMsg").textContent="Jaquette retirée de la fiche."};
 document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&t.classList.contains("cov"))t.style.display="none"},true);
 
+// ---- Synchronisation GitHub ----
+const SK="retrocollection.sync";let sync=null,syncT=0,syncing=null,syncAgain=false;
+try{sync=JSON.parse(localStorage.getItem(SK)||"null")}catch(e){}
+const b64e=s=>{const u=new TextEncoder().encode(s);let b="";for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+function sStat(t,warn){$("syncStatus").textContent=t;$("syncStatus").className="status"+(warn?" warn":"")}
+async function gh(path,opt={},accept){const r=await fetch("https://api.github.com/repos/"+sync.repo+"/contents/"+path,{...opt,cache:"no-store",headers:{Authorization:"Bearer "+sync.token,Accept:accept||"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(opt.body?{"Content-Type":"application/json"}:{})}});return r}
+async function pull(){
+ const r=await gh("collection.json");
+ if(r.status===404)return{sha:null,data:{items:[],deleted:{}}};
+ if(r.status===401||r.status===403)throw new Error("auth");
+ if(!r.ok)throw new Error("http "+r.status);
+ const j=await r.json();let txt=j.content?b64d(j.content):"";
+ if(!txt){const r2=await gh("collection.json",{},"application/vnd.github.raw+json");if(!r2.ok)throw new Error("http "+r2.status);txt=await r2.text()}
+ let data;try{data=JSON.parse(txt)}catch(e){data={items:[],deleted:{}}}
+ return{sha:j.sha,data:{items:Array.isArray(data.items)?data.items:[],deleted:data.deleted&&typeof data.deleted==="object"?data.deleted:{}}};
+}
+function merge(remote){
+ const del={...remote.deleted};for(const[k,v]of Object.entries(tombs))if(!(del[k]>=v))del[k]=v;
+ const m=new Map();
+ for(const x of [...remote.items,...items]){if(!x||!x.id)continue;const o={...clean(x),id:String(x.id).slice(0,40)};const c=m.get(o.id);if(!c||o.upd>c.upd)m.set(o.id,o)}
+ const out=[...m.values()].filter(o=>!(del[o.id]>=o.upd));
+ const cutoff=Date.now()-180*864e5;for(const k of Object.keys(del))if(del[k]<cutoff)delete del[k];
+ return{items:out,deleted:del};
+}
+const sig=d=>JSON.stringify([d.items.map(i=>i.id+":"+i.upd).sort(),Object.keys(d.deleted).sort()]);
+async function doSync(){
+ if(!sync)return;
+ if(syncing){syncAgain=true;return syncing}
+ syncing=(async()=>{
+  sStat("Synchronisation…");
+  try{
+   for(let tries=0;tries<3;tries++){
+    const r=await pull();const m=merge(r.data);
+    const changedLocal=sig(m)!==sig({items,deleted:tombs});
+    items=m.items;tombs=m.deleted;if(changedLocal){render();await saveAll();await kvSet("tombs",tombs)}
+    if(r.sha&&sig(m)===sig(r.data))break;
+    const body={message:"Mise à jour de la collection",content:b64e(JSON.stringify({version:1,updated:new Date().toISOString(),items:m.items,deleted:m.deleted})),...(r.sha?{sha:r.sha}:{})};
+    const w=await gh("collection.json",{method:"PUT",body:JSON.stringify(body)});
+    if(w.ok)break;
+    if(w.status===409||w.status===422)continue;
+    if(w.status===401||w.status===403||w.status===404)throw new Error("auth");
+    throw new Error("http "+w.status);
+   }
+   sStat(`Synchronisé à ${new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})} avec ${sync.repo} (${items.length} objets).`);
+  }catch(e){
+   sStat(e.message==="auth"?"Synchronisation refusée : vérifiez le nom du dépôt et la clé (droit « Contents : Read and write » sur ce dépôt).":navigator.onLine===false?"Hors ligne : les modifications seront envoyées au retour de la connexion.":"La synchronisation a échoué, nouvel essai à la prochaine modification.",true);
+  }
+ })();
+ await syncing;syncing=null;
+ if(syncAgain){syncAgain=false;return doSync()}
+}
+function schedSync(){if(!sync)return;clearTimeout(syncT);syncT=setTimeout(doSync,1200)}
+$("syncSave").onclick=()=>{
+ const repo=$("syncRepo").value.trim().replace(/^https:\/\/github\.com\//,"").replace(/\/$/,""),token=$("syncToken").value.trim();
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){sStat("Indiquez le dépôt sous la forme compte/dépôt.",true);return}
+ if(token.length<20){sStat("Collez la clé d'accès GitHub.",true);return}
+ sync={repo,token};try{localStorage.setItem(SK,JSON.stringify(sync))}catch(e){}
+ $("syncToken").value="";$("syncBox").open=false;doSync();
+};
+$("syncNow").onclick=()=>{if(sync)doSync();else sStat("Configurez d'abord la synchronisation.",true)};
+$("syncOff").onclick=()=>{sync=null;try{localStorage.removeItem(SK)}catch(e){}sStat("Synchronisation désactivée sur cet appareil. La collection reste enregistrée ici.")};
+window.addEventListener("online",schedSync);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")schedSync()});
+if(sync)$("syncRepo").value=sync.repo;
+
 (async()=>{
+ tombs=(await kvGet("tombs"))||{};
  let a=await idbGet();
  if(!a){a=loadLocal();if(a.length){items=a.map(x=>({...clean(x),id:x.id||newId()}));await saveAll();try{localStorage.removeItem(LS)}catch(e){}}}
  else items=a.map(x=>({...clean(x),id:x.id||newId()}));
  render();
+ if(sync)doSync();
 })();
 render();
 }

@@ -134,6 +134,17 @@ dialog .full{grid-column:1/-1}
    <label class="row" style="gap:8px"><span class="note">Importer un fichier JSON :</span><input type="file" id="imp" accept=".json,application/json"></label>
   </div>
   <p class="note" id="ioMsg"></p>
+  <h2 style="margin-top:32px">Synchronisation entre appareils</h2>
+  <p class="status" id="syncStatus">Synchronisation désactivée sur cet appareil.</p>
+  <details id="syncBox">
+   <summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Configurer la synchronisation GitHub</summary>
+   <p class="note">La collection est enregistrée dans un dépôt GitHub privé et partagée entre tous les appareils où vous saisissez ces deux informations. La clé reste dans ce navigateur.</p>
+   <div class="row">
+    <input id="syncRepo" placeholder="compte/dépôt, ex. darkmercure/retrocollection-data" autocomplete="off" style="flex:1 1 260px">
+    <input id="syncToken" type="password" placeholder="Clé d'accès GitHub (github_pat_…)" autocomplete="off" style="flex:1 1 260px">
+   </div>
+   <div class="row" style="margin-top:8px"><button type="button" class="pri" id="syncSave">Activer et synchroniser</button><button type="button" id="syncNow">Synchroniser maintenant</button><button type="button" class="ghost" id="syncOff">Désactiver sur cet appareil</button></div>
+  </details>
  </div>
 </footer>
 
@@ -173,6 +184,6 @@ dialog .full{grid-column:1/-1}
 <datalist id="platList"></datalist>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="undo">Annuler</button></div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
