@@ -106,6 +106,7 @@ dialog .full{grid-column:1/-1}
   <select id="fComp" aria-label="Complétude"><option value="">Boîte et notice : tout</option><option value="cib">Complet (boîte + notice)</option><option value="loose">Loose (ni boîte ni notice)</option><option value="part">Incomplet</option></select>
   <select id="sort" aria-label="Trier"><option value="added">Ajout récent</option><option value="title">Titre A→Z</option><option value="plat">Plateforme</option><option value="date">Date d'achat</option><option value="value">Valeur estimée décroissante</option><option value="price">Prix d'achat décroissant</option></select>
   <button class="pri" id="addBtn" type="button">+ Ajouter</button>
+  <button id="scanBtn" type="button">Scanner un code-barres</button>
  </div>
 </div>
 
@@ -183,9 +184,23 @@ dialog .full{grid-column:1/-1}
   </div>
  </form>
 </dialog>
+<dialog id="scanDlg">
+ <div style="padding:20px;display:grid;gap:12px">
+  <h2 style="margin:0">Cote par code-barres</h2>
+  <p class="note" style="margin:0">Visez le code-barres au dos de la boîte. Rien n'est ajouté à la collection.</p>
+  <div id="reader" style="width:100%;border-radius:8px;overflow:hidden;background:#000"></div>
+  <p class="note" id="scanMsg" style="margin:0"></p>
+  <form id="eanForm" class="row"><input id="ean" inputmode="numeric" autocomplete="off" placeholder="Ou tapez le code (EAN / UPC)" style="flex:1 1 200px"><button type="submit">Chercher</button></form>
+  <div id="scanRes" hidden style="display:grid;gap:8px">
+   <p style="margin:0">Code lu : <b id="scanCode"></b></p>
+   <div class="row"><a class="filebtn" id="scanPc" target="_blank" rel="noopener" href="https://www.pricecharting.com/">Voir la cote sur PriceCharting</a><a class="filebtn" id="scanEb" target="_blank" rel="noopener" href="https://www.ebay.fr/">Ventes terminées eBay</a></div>
+  </div>
+  <div class="row" style="justify-content:flex-end"><button type="button" id="scanAgain" hidden>Scanner un autre jeu</button><button type="button" id="scanClose">Fermer</button></div>
+ </div>
+</dialog>
 <datalist id="platList"></datalist>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="undo">Annuler</button></div>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

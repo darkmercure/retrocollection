@@ -242,6 +242,32 @@ $("covFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!
 $("covDel").onclick=()=>{cover="";showCov();$("covMsg").textContent="Jaquette retirée de la fiche."};
 document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&t.classList.contains("cov"))t.style.display="none"},true);
 
+// ---- Scan de code-barres ----
+let scanner=null,libP=null;
+function loadLib(){return libP||(libP=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="vendor/html5-qrcode.min.js";sc.onload=res;sc.onerror=()=>{libP=null;rej()};document.head.append(sc)}))}
+async function stopScan(){if(scanner){try{await scanner.stop()}catch(e){}try{scanner.clear()}catch(e){}scanner=null}}
+function showCode(code){
+ code=String(code).replace(/\D/g,"");if(code.length<6){$("scanMsg").textContent="Code trop court.";return}
+ $("scanCode").textContent=code;$("scanRes").hidden=false;$("scanAgain").hidden=false;$("scanMsg").textContent="";
+ $("scanPc").href="https://www.pricecharting.com/search-products?type=prices&q="+code;
+ $("scanEb").href="https://www.ebay.fr/sch/i.html?LH_Sold=1&LH_Complete=1&_nkw="+code;
+}
+async function startScan(){
+ $("scanRes").hidden=true;$("scanAgain").hidden=true;$("scanMsg").textContent="Ouverture de la caméra…";
+ try{
+  await loadLib();const F=Html5QrcodeSupportedFormats;
+  scanner=new Html5Qrcode("reader",{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],experimentalFeatures:{useBarCodeDetectorIfSupported:true},verbose:false});
+  const w=Math.min(300,$("reader").clientWidth-40);
+  await scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:w,height:Math.round(w*.45)}},async txt=>{if(navigator.vibrate)navigator.vibrate(80);await stopScan();showCode(txt)},()=>{});
+  $("scanMsg").textContent="Visez le code-barres.";
+ }catch(e){await stopScan();$("scanMsg").textContent="Caméra indisponible (autorisation refusée ou pas de caméra). Tapez le code ci-dessous.";}
+}
+$("scanBtn").onclick=()=>{$("ean").value="";$("scanDlg").showModal();startScan()};
+$("scanAgain").onclick=startScan;
+$("scanClose").onclick=async()=>{await stopScan();$("scanDlg").close()};
+$("scanDlg").addEventListener("close",stopScan);
+$("eanForm").addEventListener("submit",async e=>{e.preventDefault();await stopScan();showCode($("ean").value)});
+
 // ---- Synchronisation GitHub ----
 const SK="retrocollection.sync";let sync=null,syncT=0,syncing=null,syncAgain=false;
 try{sync=JSON.parse(localStorage.getItem(SK)||"null")}catch(e){}
