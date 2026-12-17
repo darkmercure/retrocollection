@@ -26,6 +26,9 @@ header{background:var(--blue);color:#fff}
 .kpi b{display:block;font:700 clamp(28px,4vw,40px)/1 Rubik,system-ui,sans-serif}
 .kpi span{font-size:14px;color:#d6dcf7}
 .tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}
+.fbar{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 12px #0001}
+.fbar select{flex:1 1 180px}
+#fToggle{flex:none;white-space:nowrap}#fToggle.on{background:var(--blue2);border-color:var(--blue2);color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
 input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
@@ -99,12 +102,6 @@ dialog .full{grid-column:1/-1}
 
 <div class="tools band" style="padding-block:12px">
  <div class="wrap row">
-  <input id="q" type="search" placeholder="Rechercher un titre, une plateforme, une note…" aria-label="Rechercher">
-  <select id="fKind" aria-label="Type"><option value="">Tous les types</option><option value="jeu">Jeux</option><option value="console">Consoles</option><option value="accessoire">Accessoires</option></select>
-  <select id="fPlat" aria-label="Plateforme"><option value="">Toutes les plateformes</option></select>
-  <select id="fState" aria-label="État"><option value="">Tous les états</option></select>
-  <select id="fComp" aria-label="Complétude"><option value="">Boîte et notice : tout</option><option value="cib">Complet (boîte + notice)</option><option value="loose">Loose (ni boîte ni notice)</option><option value="part">Incomplet</option></select>
-  <select id="sort" aria-label="Trier"><option value="added">Ajout récent</option><option value="title">Titre A→Z</option><option value="plat">Plateforme</option><option value="date">Date d'achat</option><option value="value">Valeur estimée décroissante</option><option value="price">Prix d'achat décroissant</option></select>
   <button class="pri" id="addBtn" type="button">+ Ajouter</button>
   <button id="scanBtn" type="button">Scanner un code-barres</button>
  </div>
@@ -149,6 +146,21 @@ dialog .full{grid-column:1/-1}
  </div>
 </footer>
 
+<div class="fbar">
+ <div class="wrap">
+  <div class="row" id="filters" hidden style="margin-bottom:8px">
+  <select id="fKind" aria-label="Type"><option value="">Tous les types</option><option value="jeu">Jeux</option><option value="console">Consoles</option><option value="accessoire">Accessoires</option></select>
+  <select id="fPlat" aria-label="Plateforme"><option value="">Toutes les plateformes</option></select>
+  <select id="fState" aria-label="État"><option value="">Tous les états</option></select>
+  <select id="fComp" aria-label="Complétude"><option value="">Boîte et notice : tout</option><option value="cib">Complet (boîte + notice)</option><option value="loose">Loose (ni boîte ni notice)</option><option value="part">Incomplet</option></select>
+  <select id="sort" aria-label="Trier"><option value="added">Ajout récent</option><option value="title">Titre A→Z</option><option value="plat">Plateforme</option><option value="date">Date d'achat</option><option value="value">Valeur estimée décroissante</option><option value="price">Prix d'achat décroissant</option></select>
+  </div>
+  <div class="row" style="flex-wrap:nowrap">
+   <input id="q" type="search" placeholder="Rechercher dans ma collection…" aria-label="Rechercher" style="flex:1 1 auto">
+   <button type="button" id="fToggle" aria-expanded="false" aria-controls="filters">Filtres</button>
+  </div>
+ </div>
+</div>
 <dialog id="dlg">
  <form id="frm" method="dialog">
   <h2 class="full" id="dlgTitle" style="margin:0">Ajouter</h2>
@@ -201,6 +213,6 @@ dialog .full{grid-column:1/-1}
 <datalist id="platList"></datalist>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button type="button" id="undo">Annuler</button></div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

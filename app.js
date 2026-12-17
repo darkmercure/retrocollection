@@ -262,6 +262,10 @@ async function startScan(){
   $("scanMsg").textContent="Visez le code-barres.";
  }catch(e){await stopScan();$("scanMsg").textContent="Caméra indisponible (autorisation refusée ou pas de caméra). Tapez le code ci-dessous.";}
 }
+function fCount(){const n=["fKind","fPlat","fState","fComp"].filter(i=>$(i).value).length;$("fToggle").textContent=n?`Filtres (${n})`:"Filtres"}
+$("fToggle").onclick=()=>{const f=$("filters");f.hidden=!f.hidden;$("fToggle").setAttribute("aria-expanded",String(!f.hidden));$("fToggle").classList.toggle("on",!f.hidden)};
+["fKind","fPlat","fState","fComp"].forEach(i=>$(i).addEventListener("input",fCount));
+document.addEventListener("click",e=>{if(e.target.closest("[data-reset]"))fCount()});
 $("scanBtn").onclick=()=>{$("ean").value="";$("scanDlg").showModal();startScan()};
 $("scanAgain").onclick=startScan;
 $("scanClose").onclick=async()=>{await stopScan();$("scanDlg").close()};
